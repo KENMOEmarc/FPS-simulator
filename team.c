@@ -1,56 +1,113 @@
+#include "team.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "team.h"
 
-static void readLine(char *buffer, size_t size)
+void initTeams(TeamCollection *collection)
 {
-	if (fgets(buffer, (int)size, stdin) == NULL) {
-		buffer[0] = '\0';
-		return;
-	}
-
-	if (strchr(buffer, '\n') == NULL && strchr(buffer, '\r') == NULL) {
-		int character;
-		while ((character = getchar()) != '\n' && character != EOF) {
-		}
-	}
-	buffer[strcspn(buffer, "\r\n")] = '\0';
+    collection->teams = NULL;
+    collection->teamCount = 0;
 }
 
-void initPlayer(Player *player)
+void freeTeams(TeamCollection *collection)
 {
-	char name[sizeof player->name];
-	char surname[sizeof player->surname];
-	char input[32];
-	char *end;
-	long years;
-	long score;
+    size_t i;
 
-	if (player == NULL) {
-		return;
-	}
+    for (i = 0; i < collection->teamCount; i++) {
+        free(collection->teams[i].players);
+    }
+    free(collection->teams);
+    initTeams(collection);
+}
 
-	printf("Enter the player's name :\n");
-	readLine(name, sizeof name);
-	strcpy(player->name, name);
+int addTeam(TeamCollection *collection, const char *name)
+{
+    Team *teams = realloc(collection->teams, (collection->teamCount + 1) * sizeof *teams);
 
-	printf("Enter the player's surname :\n");
-	readLine(surname, sizeof surname);
-	strcpy(player->surname, surname);
+    if (teams == NULL) {
+        return 0;
+    }
+    collection->teams = teams;
+    snprintf(teams[collection->teamCount].name, sizeof teams[collection->teamCount].name, "%s", name);
+    teams[collection->teamCount].players = NULL;
+    teams[collection->teamCount].playerCount = 0;
+    collection->teamCount++;
+    return 1;
+}
 
-	printf("How many years old ? :\n");
-	do {
-		readLine(input, sizeof input);
-		years = strtol(input, &end, 10);
-	} while (*input == '\0' || *end != '\0' || years < 0 || years > 32767);
-	player->years = (short)years;
+int renameTeam(TeamCollection *collection, size_t teamIndex, const char *name)
+{
+    if (teamIndex >= collection->teamCount) {
+        return 0;
+    }
+    snprintf(collection->teams[teamIndex].name, sizeof collection->teams[teamIndex].name, "%s", name);
+    return 1;
+}
 
-	do {
-		printf("Enter his score :\n");
-		readLine(input, sizeof input);
-		score = strtol(input, &end, 10);
-	} while (*input == '\0' || *end != '\0' || score <= 0 || score > 100);
+int deleteTeam(TeamCollection *collection, size_t teamIndex)
+{
+    if (teamIndex >= collection->teamCount) {
+        return 0;
+    }
+    free(collection->teams[teamIndex].players);
+    memmove(&collection->teams[teamIndex], &collection->teams[teamIndex + 1],
+            (collection->teamCount - teamIndex - 1) * sizeof *collection->teams);
+    collection->teamCount--;
+    return 1;
+}
 
-	player->score = (short)score;
+int addPlayer(TeamCollection *collection, size_t teamIndex, const Player *player)
+{
+    Team *team;
+    Player *players;
+
+    if (teamIndex >= collection->teamCount) {
+        return 0;
+    }
+    team = &collection->teams[teamIndex];
+    players = realloc(team->players, (team->playerCount + 1) * sizeof *players);
+    if (players == NULL) {
+        return 0;
+    }
+    team->players = players;
+    team->players[team->playerCount++] = *player;
+    return 1;
+}
+
+int removePlayer(TeamCollection *collection, size_t teamIndex, size_t playerIndex)
+{
+    Team *team;
+
+    if (teamIndex >= collection->teamCount) {
+        return 0;
+    }
+    team = &collection->teams[teamIndex];
+    if (playerIndex >= team->playerCount) {
+        return 0;
+    }
+    memmove(&team->players[playerIndex], &team->players[playerIndex + 1],
+            (team->playerCount - playerIndex - 1) * sizeof *team->players);
+    team->playerCount--;
+    return 1;
+}
+
+void printTeams(const TeamCollection *collection)
+{
+    size_t i;
+    size_t j;
+
+    if (collection->teamCount == 0) {
+        puts("Aucune equipe.");
+        return;
+    }
+    for (i = 0; i < collection->teamCount; i++) {
+        const Team *team = &collection->teams[i];
+        printf("%zu. %s\n", i + 1, team->name);
+        for (j = 0; j < team->playerCount; j++) {
+            const Player *player = &team->players[j];
+            printf("   %zu. %s %s, %d ans, score : %d\n",
+                   j + 1, player->name, player->surname, player->years, player->score);
+        }
+    }
 }

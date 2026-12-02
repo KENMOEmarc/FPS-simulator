@@ -1,25 +1,33 @@
 #ifndef TEAM_H
 #define TEAM_H
-	
-	typedef enum{
-		false,
-		true
-	}Boolean;
 
-	typedef struct Player {
-	
-		char name[15];
-		char surname[15];
-		short years;
-		short score; 
-	}Player;
-	
-	typedef struct Team {
-		char name[20];
-		Player player1;
-		Player player2;
-	}Team;
-	
-	void initPlayer(Player *player);
+#include <stddef.h>
+
+typedef struct {
+    char name[64];
+    char surname[64];
+    short years;
+    short score;
+} Player;
+
+typedef struct {
+    char name[64];
+    Player *players;
+    size_t playerCount;
+} Team;
+
+typedef struct {
+    Team *teams;
+    size_t teamCount;
+} TeamCollection;
+
+void initTeams(TeamCollection *collection);
+void freeTeams(TeamCollection *collection);
+int addTeam(TeamCollection *collection, const char *name);
+int renameTeam(TeamCollection *collection, size_t teamIndex, const char *name);
+int deleteTeam(TeamCollection *collection, size_t teamIndex);
+int addPlayer(TeamCollection *collection, size_t teamIndex, const Player *player);
+int removePlayer(TeamCollection *collection, size_t teamIndex, size_t playerIndex);
+void printTeams(const TeamCollection *collection);
 
 #endif
