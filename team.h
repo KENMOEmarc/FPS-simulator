@@ -31,5 +31,7 @@ int removePlayer(TeamCollection *collection, size_t teamIndex, size_t playerInde
 void printTeams(const TeamCollection *collection);
 int loadTeams(TeamCollection *collection, const char *path, char *error, size_t errorSize);
 int saveTeams(const TeamCollection *collection, const char *path, char *error, size_t errorSize);
+int printLeaderboard(const TeamCollection *collection);
+void searchPlayers(const TeamCollection *collection, const char *query, short minAge, short maxAge);
 
 #endif

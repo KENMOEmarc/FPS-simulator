@@ -5,6 +5,7 @@
 #include <string.h>
 #include <errno.h>
 #include <ctype.h>
+#include <stdint.h>
 
 void initTeams(TeamCollection *collection)
 {
@@ -295,4 +296,108 @@ int saveTeams(const TeamCollection *collection, const char *path, char *error, s
         return 0;
     }
     return 1;
+}
+
+typedef struct {
+    const Player *player;
+    const char *teamName;
+} PlayerReference;
+
+static int comparePlayers(const void *left, const void *right)
+{
+    const PlayerReference *a = left;
+    const PlayerReference *b = right;
+
+    if (a->player->score != b->player->score) {
+        return a->player->score > b->player->score ? -1 : 1;
+    }
+    return strcmp(a->player->surname, b->player->surname);
+}
+
+int printLeaderboard(const TeamCollection *collection)
+{
+    size_t playerCount = 0;
+    size_t i;
+    size_t next = 0;
+    PlayerReference *players;
+
+    for (i = 0; i < collection->teamCount; i++) {
+        if (collection->teams[i].playerCount > SIZE_MAX - playerCount) {
+            return 0;
+        }
+        playerCount += collection->teams[i].playerCount;
+    }
+    if (playerCount == 0) {
+        puts("Aucun joueur a classer.");
+        return 1;
+    }
+    if (playerCount > SIZE_MAX / sizeof *players) {
+        return 0;
+    }
+    players = malloc(playerCount * sizeof *players);
+    if (players == NULL) {
+        return 0;
+    }
+    for (i = 0; i < collection->teamCount; i++) {
+        size_t j;
+        for (j = 0; j < collection->teams[i].playerCount; j++) {
+            players[next].player = &collection->teams[i].players[j];
+            players[next].teamName = collection->teams[i].name;
+            next++;
+        }
+    }
+    qsort(players, playerCount, sizeof *players, comparePlayers);
+    puts("\n--- Classement des joueurs ---");
+    for (i = 0; i < playerCount; i++) {
+        printf("%zu. %s %s - %d points (%s)\n", i + 1,
+               players[i].player->name, players[i].player->surname,
+               players[i].player->score, players[i].teamName);
+    }
+    free(players);
+    return 1;
+}
+
+static int containsIgnoreCase(const char *text, const char *query)
+{
+    size_t queryLength = strlen(query);
+    const char *position;
+
+    if (queryLength == 0) {
+        return 1;
+    }
+    for (; *text != '\0'; text++) {
+        for (position = query; *position != '\0' && text[position - query] != '\0'; position++) {
+            if (tolower((unsigned char)text[position - query]) != tolower((unsigned char)*position)) {
+                break;
+            }
+        }
+        if (*position == '\0') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void searchPlayers(const TeamCollection *collection, const char *query, short minAge, short maxAge)
+{
+    size_t i;
+    size_t matches = 0;
+
+    for (i = 0; i < collection->teamCount; i++) {
+        const Team *team = &collection->teams[i];
+        size_t j;
+        for (j = 0; j < team->playerCount; j++) {
+            const Player *player = &team->players[j];
+            if (player->years >= minAge && player->years <= maxAge &&
+                (containsIgnoreCase(player->name, query) ||
+                 containsIgnoreCase(player->surname, query))) {
+                printf("%s %s, %d ans, score : %d (%s)\n",
+                       player->name, player->surname, player->years, player->score, team->name);
+                matches++;
+            }
+        }
+    }
+    if (matches == 0) {
+        puts("Aucun joueur correspondant.");
+    }
 }

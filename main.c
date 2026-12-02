@@ -7,20 +7,24 @@
 
 static int readLine(const char *prompt, char *buffer, size_t size)
 {
+    int character;
     size_t length;
 
     printf("%s", prompt);
     if (fgets(buffer, (int)size, stdin) == NULL) {
         return 0;
     }
-    length = strcspn(buffer, "\r\n");
-    if (buffer[length] == '\0' && length == size - 1) {
-        int character;
-        while ((character = getchar()) != '\n' && character != EOF) {
+    if (strchr(buffer, '\n') == NULL && !feof(stdin)) {
+        character = getchar();
+        if (character != '\n' && character != EOF) {
+            while (character != '\n' && character != EOF) {
+                character = getchar();
+            }
+            puts("Saisie trop longue.");
+            return 0;
         }
-        puts("Saisie trop longue.");
-        return 0;
     }
+    length = strcspn(buffer, "\r\n");
     buffer[length] = '\0';
     return 1;
 }
@@ -162,6 +166,24 @@ static void removePlayerFromInput(TeamCollection *collection)
     saveCurrent(collection);
 }
 
+static void searchPlayersFromInput(const TeamCollection *collection)
+{
+    char query[64];
+    long minAge;
+    long maxAge;
+
+    if (!readLine("Nom ou prenom (vide pour ignorer) : ", query, sizeof query) ||
+        !readNumber("Age minimum : ", 0, 32767, &minAge) ||
+        !readNumber("Age maximum : ", 0, 32767, &maxAge)) {
+        return;
+    }
+    if (minAge > maxAge) {
+        puts("L'age minimum doit etre inferieur ou egal a l'age maximum.");
+        return;
+    }
+    searchPlayers(collection, query, (short)minAge, (short)maxAge);
+}
+
 int main(void)
 {
     TeamCollection collection;
@@ -184,8 +206,10 @@ int main(void)
         puts("5. Ajouter un joueur");
         puts("6. Supprimer un joueur");
         puts("7. Sauvegarder");
+        puts("8. Classement des joueurs");
+        puts("9. Rechercher / filtrer les joueurs");
         puts("0. Quitter");
-        if (!readNumber("Choix : ", 0, 7, &choice)) {
+        if (!readNumber("Choix : ", 0, 9, &choice)) {
             if (feof(stdin)) {
                 break;
             }
@@ -199,6 +223,12 @@ int main(void)
             case 5: addPlayerFromInput(&collection); break;
             case 6: removePlayerFromInput(&collection); break;
             case 7: saveCurrent(&collection); break;
+            case 8:
+                if (!printLeaderboard(&collection)) {
+                    puts("Memoire insuffisante pour calculer le classement.");
+                }
+                break;
+            case 9: searchPlayersFromInput(&collection); break;
             case 0: running = 0; break;
         }
     }
