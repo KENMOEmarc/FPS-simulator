@@ -29,5 +29,7 @@ int deleteTeam(TeamCollection *collection, size_t teamIndex);
 int addPlayer(TeamCollection *collection, size_t teamIndex, const Player *player);
 int removePlayer(TeamCollection *collection, size_t teamIndex, size_t playerIndex);
 void printTeams(const TeamCollection *collection);
+int loadTeams(TeamCollection *collection, const char *path, char *error, size_t errorSize);
+int saveTeams(const TeamCollection *collection, const char *path, char *error, size_t errorSize);
 
 #endif

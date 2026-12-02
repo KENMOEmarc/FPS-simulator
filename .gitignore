@@ -131,6 +131,7 @@ dkms.conf
 
 # CMake
 cmake-build-*/
+teams.dat
 
 # Mongo Explorer plugin
 .idea/**/mongoSettings.xml
